@@ -1,0 +1,9 @@
+  <dialog id="gate" class="gate" aria-labelledby="gate-heading">
+    <form id="gate-form" class="gate-form">
+      <h2 id="gate-heading">{title}</h2>
+      <p>This archive is protected by a password.</p>
+      <label>Password<input id="gate-password" name="password" type="password" autocomplete="current-password" required></label>
+      <p id="gate-message" class="gate-message" role="status"></p>
+      <div class="gate-actions"><button id="gate-open" class="primary" type="submit">Open</button></div>
+    </form>
+  </dialog>

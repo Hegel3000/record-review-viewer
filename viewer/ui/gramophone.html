@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Record reviews · Content viewer</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/library.css">
+<script src="/assets/fonts-pref.js"></script>
+<script defer src="/assets/source-toggles.js"></script>
+<script defer src="/assets/gramophone.js"></script>
+<script defer src="/assets/dialogs.js"></script>
+<body class="gramophone-reader">
+  <main class="catalogue">
+    <header class="collection-title">
+      <p class="eyebrow">THE RECORD REVIEWS</p>
+      <h1>Record reviews</h1>
+      <p>Search the reviewed recordings by disc, or by the works and performers on them, in <span id="source-names">Gramophone</span>.</p>
+      <p id="archive-status" class="local-status" role="status">Opening the archive…</p>
+      <nav id="source-toggles" class="source-toggles" aria-label="Sources shown" hidden></nav>
+    </header>
+
+    <div class="mode-tabs" role="tablist" aria-label="Search mode">
+      <button id="tab-cd" class="mode-tab" role="tab" type="button" aria-controls="panel-cd" aria-selected="true">CD Search</button>
+      <button id="tab-work" class="mode-tab" role="tab" type="button" aria-controls="panel-work" aria-selected="false" tabindex="-1">Work Search</button>
+    </div>
+
+    <section id="panel-cd" role="tabpanel" aria-labelledby="tab-cd">
+      <form id="cd-form" class="search-form">
+        <label class="query">Search all CD fields<input name="q" type="search" placeholder="A title, artist, label, reviewer or catalogue number…" autocomplete="off" title="+word: must appear · -word: must not appear · &quot;exact phrase&quot; in quotation marks"></label>
+        <div class="search-filters">
+          <div class="filter-grid">
+            <label>CD title<input name="title" type="search"></label>
+            <label>Performing artists<input name="artists" type="search"></label>
+            <label>Record label<input name="label" type="search" list="list-label"></label>
+            <label>Review author<input name="author" type="search" list="list-author"></label>
+            <label>Catalogue number<input name="catalogue_number" type="search"></label>
+            <label>Year published<input name="year" type="text" inputmode="numeric" placeholder="2003 or 2020-22" pattern="\s*\d{4}\s*([\-–—]\s*(\d{4}|\d{2}))?\s*" title="A year such as 2003, or a range such as 2020-2022 or 2020-22"></label>
+            <div class="issue-pick" role="group" aria-labelledby="issue-pick-label"><span id="issue-pick-label">Issue</span><div class="issue-pick-row"><select id="issue-month" aria-label="Issue month"><option value="">Any month</option><option value="January">January</option><option value="February">February</option><option value="March">March</option><option value="April">April</option><option value="May">May</option><option value="June">June</option><option value="July">July</option><option value="August">August</option><option value="September">September</option><option value="October">October</option><option value="Awards">Awards</option><option value="November">November</option><option value="December">December</option></select><select id="issue-year" aria-label="Issue year"><option value="">Any year</option></select></div></div>
+          </div>
+          <p class="hint">Use <strong>+word</strong> for a word that must appear, <strong>-word</strong> to exclude a word, and quotation marks for an exact phrase, e.g. <strong>"string quartet"</strong>.</p>
+        </div>
+        <div class="search-buttons"><button class="primary" type="submit">Search</button><button type="reset">Reset</button></div>
+      </form>
+      <div class="results-head">
+        <div><h2 id="cd-heading">Reviewed recordings</h2><p id="cd-count" class="count" role="status">Loading…</p></div>
+        <div class="ordering">
+          <label>Sort by<select id="cd-sort"><option value="issue:desc">Newest issue first</option><option value="issue:asc">Oldest issue first</option><option value="title:asc">CD title A–Z</option><option value="artists:asc">Artists A–Z</option><option value="label:asc">Label A–Z</option><option value="author:asc">Reviewer A–Z</option><option value="catalogue_number:asc">Catalogue no.</option></select></label>
+          <label>Per page<select id="cd-limit"><option>25</option><option>50</option><option>100</option></select></label>
+        </div>
+      </div>
+      <div class="bulk-bar"><button id="cd-select-all" type="button" disabled>Select all matching reviews with text</button></div>
+      <div id="cd-results"></div>
+      <nav id="cd-pages" class="pages" aria-label="CD results pages" hidden><button id="cd-prev" type="button">← Previous</button><span id="cd-page"></span><button id="cd-next" type="button">Next →</button></nav>
+    </section>
+
+    <section id="panel-work" role="tabpanel" aria-labelledby="tab-work" hidden>
+      <form id="work-form" class="search-form">
+        <label class="query">Search all work fields<input name="q" type="search" placeholder="A composer, work, artist, instrument or role…" autocomplete="off" title="+word: must appear · -word: must not appear · &quot;exact phrase&quot; in quotation marks"></label>
+        <div class="search-filters">
+          <div class="filter-grid">
+            <label>Composer<input name="composer" type="search" list="list-composer"></label>
+            <label>Composition<input name="composition" type="search" list="list-composition" autocomplete="off"></label>
+            <label>Artist<input name="artist" type="search"></label>
+            <label>Instrument / function<input name="instrument" type="search" list="list-instrument"></label>
+            <label>Singing role<input name="singing_role" type="search"></label>
+            <input name="composition_exact" type="hidden" value="">
+          </div>
+          <p class="hint">Filters are combined on the same work/artist entry: “Mozart” with “piano” finds pianists in Mozart works, not pianists elsewhere on the same disc. Use <strong>+word</strong> for a word that must appear, <strong>-word</strong> to exclude a word, and quotation marks for an exact phrase, e.g. <strong>"string quartet"</strong>.</p>
+        </div>
+        <div class="search-buttons"><button class="primary" type="submit">Search</button><button type="reset">Reset</button></div>
+      </form>
+      <div class="results-head">
+        <div><h2 id="work-heading">Recorded works</h2><p id="work-count" class="count" role="status">Enter a search to list works.</p></div>
+        <div class="ordering">
+          <label>Sort by<select id="work-sort"><option value="composer:asc">Composer A–Z</option><option value="composition:asc">Composition A–Z</option><option value="cd_title:asc">CD title A–Z</option><option value="issue:desc">Newest issue first</option><option value="issue:asc">Oldest issue first</option></select></label>
+          <label>Per page<select id="work-limit"><option>25</option><option>50</option><option>100</option></select></label>
+        </div>
+      </div>
+      <div class="bulk-bar"><button id="work-select-all" type="button" disabled>Select all matching reviews with text</button></div>
+      <div id="work-results"></div>
+      <nav id="work-pages" class="pages" aria-label="Work results pages" hidden><button id="work-prev" type="button">← Previous</button><span id="work-page"></span><button id="work-next" type="button">Next →</button></nav>
+    </section>
+  </main>
+
+  <div class="selection-dock" aria-label="EPUB selection">
+    <p id="selection-status" role="status">0 reviews selected</p>
+    <button id="clear-selection" type="button" disabled>Clear selection</button>
+    <button id="open-epub" class="primary" type="button" disabled>Export EPUB</button>
+  </div>
+
+  <datalist id="list-label"></datalist><datalist id="list-author"></datalist>
+  <datalist id="list-composer"></datalist><datalist id="list-composition"></datalist><datalist id="list-instrument"></datalist>
+
+  <dialog id="article-reader" aria-labelledby="article-title">
+    <div class="reader-toolbar">
+      <span id="reader-source" class="eyebrow">RECORD REVIEW</span>
+      <span class="toolbar-actions"><label class="result-select"><input id="reader-select" type="checkbox"> Select for EPUB</label><button id="close-article" type="button" autofocus>Close</button></span>
+    </div>
+    <article class="article-reader-page">
+      <header class="reader-head">
+        <div class="reader-head-text">
+          <h2 id="article-title"></h2>
+          <p id="article-artists" class="byline"></p>
+          <p id="article-meta" class="reviewed"></p>
+          <p id="article-source" class="reviewed"></p>
+        </div>
+        <div id="article-cover-box" class="reader-cover-box" hidden>
+          <img id="article-cover" class="reader-cover" alt="">
+          <button id="wrong-cover" class="cover-wrong" type="button" title="Cover löschen und als falsch markieren">CD-Cover falsch</button>
+        </div>
+      </header>
+      <section id="article-works" class="reader-works" hidden><h3>Works &amp; performers</h3><ul></ul></section>
+      <p id="article-status" role="status"></p>
+      <div id="article-text"></div>
+    </article>
+  </dialog>
+
+  <dialog id="epub-export" aria-labelledby="epub-heading">
+    <form id="epub-form">
+      <h2 id="epub-heading">Export an EPUB</h2>
+      <p id="epub-scope"></p>
+      <label for="epub-filename">Filename</label>
+      <input id="epub-filename" type="text" value="Record reviews.epub" maxlength="105" required autofocus>
+      <label for="epub-order">Chapter order</label>
+      <select id="epub-order"><option value="issue:asc">By issue, oldest first</option><option value="issue:desc">By issue, newest first</option><option value="title:asc">By CD title</option><option value="author:asc">By reviewer</option><option value="label:asc">By label</option></select>
+      <div class="epub-actions">
+        <button id="build-epub" class="primary" type="submit">Build EPUB</button>
+        <button id="close-epub" type="button">Close</button>
+        <a id="download-epub" hidden>Download EPUB</a>
+      </div>
+      <p id="epub-status" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,68 @@
+/* Colour palettes. "library" is the default; the others are chosen on the library page
+   (fonts-pref.js sets <html data-palette="…">). Every colour in library.css comes from these variables. */
+:root{
+  --paper:#f7f3e9;--surface:#fffcf4;--ink:#242b25;--ink-soft:#3d463f;--muted:#595f53;
+  --line:#d6cebd;--rule:#a7aca0;--border:#a9aa96;
+  --accent:#264c3e;--on-accent:#fff8ed;--focus:#367d68;--byline:#385365;
+  --tint:#f0ece0;--tint-hover:#e4eadc;--match:#dce8dc;--mark:#f1e2a6;--warn:#8a3b1f;--warn-tint:#f7ebe3;--backdrop:#202a25a6;
+  --mast:#243530;--mast-ink:#f8f0de;--mast-rule:#809082;--mast-label:#cbd7c4;
+  --control:#2f4740;--control-ink:#fff5e5;--control-border:#879a8c;
+  --cover-ink:#fdf4da;
+  --nyrb-cover:#29465b;--nyrb-spine:#203749;--zeit-cover:#71352e;--zeit-spine:#522620;
+  --gramophone-cover:#3b3a5a;--gramophone-spine:#29283f;--anthologie-cover:#5b4a2f;--anthologie-spine:#3f331f;
+  --lieder-cover:#5a2f45;--lieder-spine:#3e1f2f;
+  --grove-cover:#1f4d55;--grove-spine:#14353b;
+}
+
+/* Mondrian: the five colours of "Composition II in Red, Blue and Yellow" (1930), measured as the
+   median of each field in the Wikimedia Commons scan. Greys and tints are mixes of these five. */
+:root[data-palette="mondrian"]{
+  --m-red:#df2822;--m-blue:#015c9e;--m-yellow:#efdc6f;--m-black:#070c09;--m-white:#e8e7e5;
+  --paper:var(--m-white);--surface:var(--m-white);--ink:var(--m-black);--ink-soft:var(--m-black);
+  --muted:color-mix(in srgb,var(--m-black) 72%,var(--m-white));
+  --line:color-mix(in srgb,var(--m-black) 28%,var(--m-white));--rule:var(--m-black);--border:var(--m-black);
+  --accent:var(--m-blue);--on-accent:var(--m-white);--focus:var(--m-red);--byline:var(--m-black);
+  --tint:color-mix(in srgb,var(--m-yellow) 30%,var(--m-white));--tint-hover:color-mix(in srgb,var(--m-yellow) 60%,var(--m-white));
+  --match:var(--m-yellow);--mark:var(--m-yellow);--warn:var(--m-red);--warn-tint:color-mix(in srgb,var(--m-red) 14%,var(--m-white));
+  --backdrop:#070c09a6;
+  --mast:var(--m-black);--mast-ink:var(--m-white);--mast-rule:var(--m-red);--mast-label:var(--m-yellow);
+  --control:var(--m-black);--control-ink:var(--m-white);--control-border:var(--m-white);
+  --cover-ink:var(--m-white);
+  --nyrb-cover:var(--m-blue);--nyrb-spine:var(--m-black);
+  --zeit-cover:var(--m-red);--zeit-spine:var(--m-black);
+  --gramophone-cover:var(--m-yellow);--gramophone-spine:var(--m-black);--gramophone-ink:var(--m-black);
+  --anthologie-cover:var(--m-black);--anthologie-spine:var(--m-red);
+  --lieder-cover:var(--m-white);--lieder-spine:var(--m-black);--lieder-ink:var(--m-black);
+  --grove-cover:var(--m-blue);--grove-spine:var(--m-yellow);
+}
+/* Mondrian's grid: square corners and heavy black lines */
+[data-palette="mondrian"] .top{border-bottom:.4rem solid var(--m-red)}
+[data-palette="mondrian"] .book{border:3px solid var(--m-black);border-radius:0}
+[data-palette="mondrian"] .cover{border-left-width:.7rem;box-shadow:none}
+[data-palette="mondrian"] .lieder .cover{border-bottom:3px solid var(--m-black)}
+[data-palette="mondrian"] :is(button,select,input,dialog,.mode-tab,.view-toggles){border-radius:0}
+[data-palette="mondrian"] :is(.collection-title,.lied-head,.interpretation-column){border-bottom-style:solid}
+[data-palette="mondrian"] .collection-title{border-bottom-width:4px}
+
+/* Sepia: warm paper and brown ink */
+:root[data-palette="sepia"]{
+  --paper:#f3ead8;--surface:#fbf5e8;--ink:#3b2f22;--ink-soft:#4d3f2f;--muted:#6b5b47;
+  --line:#ddcfb4;--rule:#b8a684;--border:#b3a37f;
+  --accent:#7a4a1e;--on-accent:#fff7ea;--focus:#a0662b;--byline:#6a4b2a;
+  --tint:#efe4cd;--tint-hover:#e8dabd;--match:#eadbb8;--mark:#f0d78c;--warn:#9b3412;--warn-tint:#f6e3d6;--backdrop:#3b2f22a6;
+  --mast:#4a3726;--mast-ink:#f6ecd8;--mast-rule:#a08664;--mast-label:#e3cfae;
+  --control:#5a4430;--control-ink:#fbf2e2;--control-border:#a08664;
+  --cover-ink:#fbf1dc;
+}
+
+/* Night: dark background for reading in the evening */
+:root[data-palette="night"]{
+  color-scheme:dark;
+  --paper:#151917;--surface:#1d2320;--ink:#e6e2d6;--ink-soft:#d3cfc2;--muted:#a3a597;
+  --line:#343c37;--rule:#56605a;--border:#5b655e;
+  --accent:#8cc4a8;--on-accent:#10201a;--focus:#8cc4a8;--byline:#9cb9d1;
+  --tint:#232a26;--tint-hover:#2b3530;--match:#2d4136;--mark:#6b5a1e;--warn:#e59a7a;--warn-tint:#3a2620;--backdrop:#000000b3;
+  --mast:#0e1210;--mast-ink:#ece4d0;--mast-rule:#4d5a52;--mast-label:#9fb5a6;
+  --control:#1f2925;--control-ink:#ece4d0;--control-border:#56605a;
+  --cover-ink:#f3ead6;
+}

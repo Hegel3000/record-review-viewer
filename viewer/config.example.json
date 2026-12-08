@@ -1,0 +1,15 @@
+{
+  "title": "Record reviews",
+  "main_source": "Gramophone",
+  "metadata": "data/gramophone/metadata.xml",
+  "works": "data/gramophone/works.xml",
+  "bodies": "data/gramophone/bodies.xml",
+  "sources": [
+    {
+      "name": "BBC Music Magazine",
+      "metadata": "data/bbc/metadata.xml",
+      "works": "data/bbc/works.xml",
+      "bodies": "data/bbc/bodies.xml"
+    }
+  ]
+}

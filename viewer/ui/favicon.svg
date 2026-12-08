@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Content viewer: an open book in the library's cream on its dark green -->
+  <rect width="64" height="64" rx="14" fill="#264c3e"/>
+  <path d="M32 19C26 14.5 18 13.5 10 15v33c8-1.5 16-.5 22 4z" fill="#f7f3e9"/>
+  <path d="M32 19c6-4.5 14-5.5 22-4v33c-8-1.5-16-.5-22 4z" fill="#e6dcc6"/>
+  <path d="M15 23c4.5-.6 8.5 0 12 1.6M15 29c4.5-.6 8.5 0 12 1.6M15 35c4.5-.6 8.5 0 12 1.6M37 24.6c3.5-1.6 7.5-2.2 12-1.6M37 30.6c3.5-1.6 7.5-2.2 12-1.6M37 36.6c3.5-1.6 7.5-2.2 12-1.6"
+        fill="none" stroke="#264c3e" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+</svg>

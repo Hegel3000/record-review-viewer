@@ -1,0 +1,28 @@
+/* Website only: read-only and without covers, so EPUB selection and cover pictures are left out. */
+.result-select, .bulk-bar, .selection-dock, #epub-export, .cover-thumb, .reader-cover-box { display: none !important; }
+#cd-results .g-result { grid-template-columns: minmax(8rem,19%) 1fr auto; }
+@media (max-width: 600px) {
+  #cd-results .g-result { grid-template-columns: 1fr; }
+  #cd-results .g-result > * { grid-column: 1 / -1; }
+}
+
+/* Password window */
+.gate {
+  width: min(100% - 1.25rem, 24rem);
+  padding: clamp(1rem, 5vw, 1.75rem);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+}
+.gate::backdrop { background: rgb(0 0 0 / .45); }
+.gate-form { display: grid; gap: .9rem; }
+.gate-form h2 { margin: 0; font-family: var(--serif); font-size: var(--large); font-weight: 600; }
+.gate-form p { margin: 0; }
+.gate-form label { display: grid; gap: .3rem; }
+.gate-form input { font: inherit; padding: .45rem .55rem; border: 1px solid var(--rule); border-radius: .2rem;
+  background: var(--surface); color: var(--ink); }
+.gate-message { min-height: 1.2em; color: var(--ink); font-size: var(--sm); }
+.gate-actions { display: flex; justify-content: flex-end; }
+.gate-actions button { font: inherit; padding: .45rem 1rem; border-radius: .2rem; cursor: pointer; }
+.gate-actions button:disabled { opacity: .6; cursor: wait; }
