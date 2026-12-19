@@ -340,6 +340,55 @@ function paragraph(html) {
   return root;
 }
 
+// The MusicBrainz release this review was matched to (mb_match.py), with its works and composers.
+function renderMusicBrainz(mb, ownWorksComplete) {
+  const box = by("article-mb");
+  box.hidden = !mb;
+  if (!mb) return;
+  const line = by("article-mb-release");
+  line.replaceChildren();
+  const link = node("a", mb.title || "Release");
+  link.href = `https://musicbrainz.org/release/${encodeURIComponent(mb.release)}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  line.append(link);
+  const facts = factsLine([[mb.labels.join(" / "), mb.catnos.join(", ")].filter(Boolean).join(" "),
+                           mb.formats.join(", "), mb.date, mb.barcode && `barcode ${mb.barcode}`]);
+  if (facts) line.append(document.createTextNode(` · ${facts}`));
+  if (mb.releaseGroup) {
+    const group = node("a", "all issues");
+    group.href = `https://musicbrainz.org/release-group/${encodeURIComponent(mb.releaseGroup)}`;
+    group.target = "_blank";
+    group.rel = "noopener noreferrer";
+    line.append(document.createTextNode(" · "), group);
+  }
+  if (mb.confidence !== "strong") {
+    const warn = node("span", "probable match: only the catalogue number and some performers agree", "credit-names");
+    line.append(warn);
+  }
+  const works = by("article-mb-works");
+  const list = works.querySelector("ul");
+  list.replaceChildren();
+  for (const [title, composers] of mb.works) {
+    const item = node("li");
+    if (composers) {
+      const first = composers.split(", ")[0];
+      const who = node("button", composers, "link-button");
+      who.type = "button";
+      who.title = `Find works by ${first}`;
+      who.addEventListener("click", () => searchWorks("composer", first));
+      item.append(who, document.createTextNode(" – "));
+    }
+    item.append(node("span", title));
+    list.append(item);
+  }
+  const more = mb.workCount > mb.works.length ? ` (first ${mb.works.length} of ${mb.workCount})` : "";
+  works.querySelector("summary").textContent = `Works on this release${more}`;
+  works.open = false;
+  // The review's own works list wins; MusicBrainz only fills gaps.
+  works.hidden = !mb.works.length || ownWorksComplete;
+}
+
 async function openReview(id) {
   bodyRequest?.abort();
   const active = bodyRequest = new AbortController();
@@ -348,6 +397,8 @@ async function openReview(id) {
   for (const key of ["article-title", "article-artists", "article-meta", "article-source"]) by(key).textContent = "";
   by("reader-source").textContent = "RECORD REVIEW";
   by("article-works").hidden = true;
+  by("article-related").hidden = true;
+  by("article-mb").hidden = true;
   by("article-cover-box").hidden = true;
   by("article-cover").removeAttribute("src");
   by("wrong-cover").disabled = false;
@@ -409,6 +460,27 @@ async function openReview(id) {
       list.append(item);
     }
     by("article-works").hidden = !data.works.length;
+    const related = by("article-related").querySelector("ul");
+    related.replaceChildren();
+    for (const o of data.related || []) {
+      const item = node("li");
+      const open = node("button", o.title || "(Untitled)", "link-button");
+      open.type = "button";
+      open.title = o.hasText ? "Open this review" : "Open this entry (no text imported)";
+      open.addEventListener("click", () => openReview(o.id));
+      item.append(open, document.createTextNode(" – "), node("strong", o.source),
+        node("span", factsLine([o.author && `Reviewed by ${o.author}`, o.issueLabel]), "credit-names"));
+      if (stars(o.rating)) item.append(document.createTextNode(" · "), node("span", stars(o.rating), "stars"));
+      if (o.via === "musicbrainz") {
+        const note = node("span", `same recording per MusicBrainz${o.catno ? `, ${o.catno}` : ""}`, "credit-names");
+        note.title = "Linked through the MusicBrainz release group (reissue, other format or other catalogue-number spelling)";
+        item.append(note);
+      }
+      related.append(item);
+    }
+    by("article-related").hidden = !(data.related || []).length;
+    renderMusicBrainz(data.musicbrainz,
+      data.works.length > 0 && data.works.every(w => w.composition));
     by("reader-select").disabled = !r.hasText;
     by("reader-select").checked = selection.has(id);
     if (data.paragraphs) {

@@ -180,6 +180,9 @@ def children(node, fields, text):
     return row, body
 
 
+MB_FILE = "musicbrainz.json"        # per source, beside metadata.xml; written by mb_match.py
+MB_MAX_WORKS = 80                   # works listed per release in the reader (box sets have hundreds)
+
 class Strings(dict):
     """One shared copy of each repeated value (composer names, instruments…): less memory, faster loading."""
     def __call__(self, value):
@@ -317,6 +320,8 @@ class GramophoneArchive:
         self.works_thread = None
         self.covers_key = None
         self.covers = {}
+        self.mb_lock = Lock()          # MusicBrainz matches (musicbrainz.json per source)
+        self.mb_cache = None
 
     # ---------- covers ----------
 
@@ -772,12 +777,106 @@ class GramophoneArchive:
                 "credits": [dict({k: c["row"][k] for k in ("artist", "instrument", "singing_role")},
                                  match=c["index"] in hits) for c in credits]}
 
+    def recording_index(self, data):
+        """recording_key -> [review ids] over all sources (built once per loaded archive)."""
+        cached = getattr(self, "_recording_cache", None)
+        if cached and cached[0] is data:
+            return cached[1]
+        from recording_key import recording_key
+        index = {}
+        for rid, review in data["reviews"].items():
+            row = review["row"]
+            key = recording_key(row["label"], row["catalogue_number"])
+            if key:
+                review["recording_key"] = key
+                index.setdefault(key, []).append(rid)
+        self._recording_cache = (data, index)
+        return index
+
+    def musicbrainz(self, data):
+        """({review id: MusicBrainz match}, {release group id: [review ids]}) from each source's
+        musicbrainz.json (written by mb_match.py beside metadata.xml); re-read when a file changes."""
+        files = [paths["metadata"].parent / MB_FILE for _, paths in self.parts]
+        stamps = []
+        for path in files:
+            try:
+                info = path.stat()
+                stamps.append((info.st_mtime_ns, info.st_size))
+            except OSError:
+                stamps.append(None)
+        key = (id(data), tuple(stamps))
+        with self.mb_lock:
+            if self.mb_cache and self.mb_cache[0] == key:
+                return self.mb_cache[1]
+            by_review, by_group = {}, {}
+            for number, path in enumerate(files):
+                if stamps[number] is None:
+                    continue
+                try:
+                    with path.open(encoding="utf-8") as stream:
+                        matches = json.load(stream)["matches"]
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    print(f"Record reviews: {path} could not be read: {exc}", file=sys.stderr, flush=True)
+                    continue
+                for rid, m in matches.items():
+                    review = data["reviews"].get(rid)
+                    if review is None or review["part"] != number or not m.get("release"):
+                        continue
+                    works = [(w.get("title") or "", ", ".join(w.get("composers") or ()))
+                             for w in (m.get("works") or ())[:MB_MAX_WORKS]]
+                    by_review[rid] = {
+                        "release": m["release"], "releaseGroup": m.get("release_group") or "",
+                        "title": m.get("title") or "", "date": m.get("date") or "",
+                        "labels": [x for x in dict.fromkeys(m.get("labels") or ()) if x],
+                        "catnos": [x for x in dict.fromkeys(m.get("catnos") or ()) if x],
+                        "barcode": m.get("barcode") or "", "formats": m.get("formats") or [],
+                        "confidence": m.get("confidence") or "", "works": works,
+                        "workCount": len(m.get("works") or ())}
+                    if m.get("release_group"):
+                        by_group.setdefault(m["release_group"], []).append(rid)
+                del matches
+            self.mb_cache = (key, (by_review, by_group))
+            return self.mb_cache[1]
+
+    def related_reviews(self, data, rid, review):
+        """Other reviews (any source) of the same recording: same catalogue number (for short all-digit
+        numbers also a shared label word), or the same MusicBrainz release group (reissues, other formats)."""
+        index = self.recording_index(data)
+        key = review.get("recording_key")
+        found = {}
+        if key:
+            label_words = set(review["fold"]["label"].split())
+            for other in index.get(key, ()):
+                theirs = data["reviews"][other]
+                if key.isdigit() and len(key) < 6 and not label_words & set(theirs["fold"]["label"].split()):
+                    continue
+                found[other] = "catalogue"
+        mb_reviews, mb_groups = self.musicbrainz(data)
+        mine = mb_reviews.get(rid)
+        if mine and mine["releaseGroup"]:
+            for other in mb_groups.get(mine["releaseGroup"], ()):
+                found.setdefault(other, "musicbrainz")
+        found.pop(rid, None)
+        out = []
+        for other, via in found.items():
+            theirs = data["reviews"][other]
+            row = theirs["row"]
+            out.append({"id": other, "title": row["title"], "source": row["source"], "author": row["author"],
+                        "issueLabel": issue_label(row["issue"]), "rating": row.get("rating", ""),
+                        "hasText": bool(theirs["span"]), "via": via,
+                        "catno": row["catalogue_number"] if via == "musicbrainz" else "",
+                        "_sort": theirs["issue_key"] or ""})
+        out.sort(key=lambda r: r.pop("_sort"), reverse=True)
+        return out
+
     def review(self, rid):
         data = self.load()
         review = data["reviews"].get(rid)
         if review is None:
             return None
-        result = {"review": self.summary(review), "works": self.works_of(review), "paragraphs": None}
+        result = {"review": self.summary(review), "works": self.works_of(review), "paragraphs": None,
+                  "related": self.related_reviews(data, rid, review),
+                  "musicbrainz": self.musicbrainz(data)[0].get(rid)}
         if self.text_ok(review):
             with self.body_stream(review) as stream:
                 result["paragraphs"] = self.read_body(stream, rid, review)

@@ -295,18 +295,25 @@
       credits: Array.from(list, i => ({...person(i), match: hits.has(i)}))};
   }
 
-  // ---------- Review texts ----------
-  const chunks = new Map();               // the last few text files that were opened
-  async function paragraphs(n) {
-    const name = `t${Math.floor(n / db.chunk)}.enc`;
+  // ---------- Review texts, MusicBrainz matches and related reviews ----------
+  const chunks = new Map();               // the last few files that were opened
+  async function chunkFile(name) {
     let chunk = chunks.get(name);
     if (!chunk) {
       chunk = await (await open(name, await download(name))).json();
       chunks.set(name, chunk);
       if (chunks.size > 20) chunks.delete(chunks.keys().next().value);
     }
-    return chunk[n % db.chunk];
+    return chunk;
   }
+  const paragraphs = async n => (await chunkFile(`t${Math.floor(n / db.chunk)}.enc`))[n % db.chunk];
+  // {m: MusicBrainz match, r: [[review number, via]]} or null (build_site.review_extras); older builds have none
+  const extras = async n => (db.extraChunk
+    ? (await chunkFile(`x${Math.floor(n / db.extraChunk)}.enc`))[n % db.extraChunk] : null);
+  const relatedReview = ([n, mb]) => ({id: db.ids[n], title: textOf("r_title", n),
+    source: db.sources[db.col.r_source[n]], author: textOf("r_author", n), issueLabel: issueOf(n)[0],
+    rating: textOf("r_rating", n), hasText: Boolean(db.col.r_text[n]), via: mb ? "musicbrainz" : "catalogue",
+    catno: mb ? textOf("r_catalogue_number", n) : ""});
 
   // ---------- The /api/ addresses the viewer uses ----------
   function json(body, status = 200) {
@@ -353,8 +360,9 @@
     if (route === "review") {
       const n = db.number.get(args.get("id") || "");
       if (n === undefined) return json({error: "Not found"}, 404);
-      return json({review: summary(n), works: worksOf(n),
-        paragraphs: db.col.r_text[n] ? await paragraphs(n) : null});
+      const [text, extra] = await Promise.all([db.col.r_text[n] ? paragraphs(n) : null, extras(n)]);
+      return json({review: summary(n), works: worksOf(n), paragraphs: text,
+        related: (extra?.r || []).map(relatedReview), musicbrainz: extra?.m || null});
     }
     if (route === "facets") return json(db.facets);
     if (route === "compositions") {

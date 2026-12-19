@@ -4,8 +4,8 @@
     python3 build/build_site.py path/to/config.json OUTPUT_DIR
 
 OUTPUT_DIR receives the viewer page and, in data/, the archive in encrypted pieces:
-index.enc (strings, review numbers, facets), columns.enc (the search tables) and one file per
-200 review texts. Each piece is gzip-compressed and encrypted with AES-256-GCM; the key is
+index.enc (strings, review numbers, facets), columns.enc (the search tables), one file per
+200 review texts and one per 1000 reviews with their MusicBrainz match and related reviews (x<n>.enc). Each piece is gzip-compressed and encrypted with AES-256-GCM; the key is
 derived from the password with PBKDF2-SHA256. Nothing readable is published.
 
 The password comes from the RECORDS_SITE_PASSWORD environment variable, or is asked for without
@@ -38,6 +38,7 @@ from gramophone_archive import fold, issue_key, issue_label       # noqa: E402
 ROUNDS = 600_000            # PBKDF2-SHA256 rounds; stored in data/key.json
 MIN_PASSWORD = 12
 CHUNK = 200                 # review texts per file
+EXTRA_CHUNK = 1000          # reviews per file of MusicBrainz matches and related reviews
 REVIEW_COLUMNS = ("title", "artists", "label", "issue", "catalogue_number", "author", "rating", "url", "date")
 CREDIT_COLUMNS = ("composer", "composition", "artist", "instrument", "singing_role", "cd_title")
 MAX_FILE = 95_000_000       # GitHub refuses files of 100 MB
@@ -125,7 +126,7 @@ def search_tables(archive, data):
         "folded": [0 if f == s else f for s, f in zip(strings, folded)],   # 0: same as the string
         "issues": issues, "sources": names, "main": archive.parts[0][0], "columns": layout,
         "facets": archive.facets(), "warnings": data["warnings"], "textCount": sum(columns["r_text"]),
-        "chunk": CHUNK, "groups": len(groups),
+        "chunk": CHUNK, "extraChunk": EXTRA_CHUNK, "groups": len(groups),
     }
     return index, bytes(blob)
 
@@ -147,6 +148,26 @@ def review_texts(archive, data):
                     streams[part] = stack.enter_context(archive.body_stream(review))
                 chunk.append(archive.read_body(streams[part], rid, review))
             yield start // CHUNK, chunk
+
+
+def review_extras(archive, data):
+    """Yield (number, list) for every EXTRA_CHUNK reviews, in search order. Each entry is None or
+    {"m": MusicBrainz match, "r": [[review number, 0 = same catalogue number / 1 = same MusicBrainz release group]]}."""
+    ids = data["order"]
+    number = {rid: n for n, rid in enumerate(ids)}
+    matches = archive.musicbrainz(data)[0]
+    for start in range(0, len(ids), EXTRA_CHUNK):
+        chunk = []
+        for rid in ids[start:start + EXTRA_CHUNK]:
+            entry = {}
+            if rid in matches:
+                entry["m"] = matches[rid]
+            related = [[number[o["id"]], int(o["via"] == "musicbrainz")]
+                       for o in archive.related_reviews(data, rid, data["reviews"][rid]) if o["id"] in number]
+            if related:
+                entry["r"] = related
+            chunk.append(entry or None)
+        yield start // EXTRA_CHUNK, chunk
 
 
 def write_page(out, title):
@@ -226,6 +247,9 @@ def main():
     total = sum(sizes.values())
     for n, chunk in review_texts(archive, data):
         total += write(f"t{n}.enc", as_json(chunk))
+    print("Writing the MusicBrainz matches and related reviews …", flush=True)
+    for n, chunk in review_extras(archive, data):
+        total += write(f"x{n}.enc", as_json(chunk))
     (out / "data" / "key.json").write_text(json.dumps(
         {"format": 1, "rounds": ROUNDS, "salt": base64.b64encode(salt).decode(), "build": build,
          "download": sum(sizes.values())}), encoding="utf-8")
