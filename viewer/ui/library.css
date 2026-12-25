@@ -370,3 +370,12 @@ footer{border-top:1px solid var(--line);padding:.7rem 0;color:var(--muted);font-
 .source-toggle[aria-pressed="false"]{background:transparent;color:var(--muted);border-color:var(--border);text-decoration:line-through;opacity:.8}
 .source-toggle.refused{animation:source-refused .35s}
 @keyframes source-refused{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* iPad and iPhone: no system blur over the top edge. In a Home Screen web app iPadOS blurs the top of the page, unless a
+   fixed element of at least 90% width and more than 10px height with a solid colour lies there (WebKit:
+   fixedContainerEdges; it looks 4px below the middle of the top edge). This strip is that element.
+   background-clip:text keeps it invisible. It must be a real element that takes taps. */
+.top-edge{display:none}
+@supports(-webkit-touch-callout:none){
+  .top-edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;background-color:var(--paper);-webkit-background-clip:text;background-clip:text}
+}
